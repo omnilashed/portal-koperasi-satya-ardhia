@@ -6086,7 +6086,7 @@
           return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">⏳ Menunggu Approval ${isPelunasan || isTopup ? 'Admin / Ketua' : 'Pengurus'}</span>`;
         } else if (st === 'On Process') {
           const targetDone = isPelunasan ? 'Lunas' : 'Done';
-          const btnDoneText = isPelunasan ? 'Tandai Lunas' : (isTopup ? 'Selesai & Update Pinjaman' : 'Tandai Selesai (Done)');
+          const btnDoneText = isPelunasan ? 'Tandai Lunas' : 'Tandai Selesai (Done)';
           return `
             <div class="flex items-center space-x-1.5">
               <button onclick="changeStatus(${rowIndex}, '${targetDone}')" title="Selesaikan Transaksi" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1 transition shadow-sm">

@@ -766,17 +766,7 @@ function updateStatusPengajuan(userRole, rowIndex, newStatus) {
     var effectiveStatus = newStatus;
     if (isTopup && (newStatus === 'Done' || newStatus === 'Lunas')) {
       effectiveStatus = 'Done';
-      var oldRow = findOldRow();
-      var baseType = isTargetMultiguna ? 'Peminjaman Multiguna' : 'Peminjaman Tunai';
-      var updPlafon = plafonTopupBaru > 0 ? plafonTopupBaru : (Number(r[6]) || 0);
-      var nowStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
-      if (oldRow >= 2) {
-        var updKet = '[TOPUP BARU] Plafon Baru: Rp ' + updPlafon + ' | Tenor Baru: ' + tenorBaru + ' Bln | Dilunasi: Rp ' + jumlahDilunasi + '. ' + (r[8] || '');
-        sheet.getRange(oldRow, 1, 1, 12).setValues([[
-          nowStr, baseType, namaKaryawan, parsed.combined, String(r[4] || ''), String(r[5] || namaKaryawan),
-          updPlafon, tenorBaru, updKet, 'Done', parsed.nik, parsed.unitKerja
-        ]]);
-      }
+      // Sesuai instruksi: Jangan ubah apapun selain status trackingnya menjadi Done (jangan meniban data pinjaman lama atau mengubah apapun).
     }
 
     if (isPelunasan && (newStatus === 'On Process' || newStatus === 'Done' || newStatus === 'Lunas')) {
@@ -791,7 +781,12 @@ function updateStatusPengajuan(userRole, rowIndex, newStatus) {
       }
     }
 
-    sheet.getRange(Number(rowIndex), 10, 1, 3).setValues([[effectiveStatus, parsed.nik, parsed.unitKerja]]);
+    if (isTopup) {
+      // Khusus Topup: Jangan ubah apapun selain status trackingnya menjadi Done
+      sheet.getRange(Number(rowIndex), 10, 1, 1).setValues([[effectiveStatus]]);
+    } else {
+      sheet.getRange(Number(rowIndex), 10, 1, 3).setValues([[effectiveStatus, parsed.nik, parsed.unitKerja]]);
+    }
     
     let msg = 'Status pengajuan berhasil diubah menjadi ' + effectiveStatus;
     if (effectiveStatus === 'On Process') msg = 'Pengajuan disetujui (Approved) & siap diproses oleh Finance.';

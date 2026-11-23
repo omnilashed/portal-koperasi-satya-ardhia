@@ -1497,50 +1497,10 @@ app.put('/api/pengajuan/status', async (req, res) => {
     let extraActionNote = '';
     let effectiveNewStatus = newStatus;
 
-    // 1. LOGIKA OTOMATIS SAAT TOPUP PINJAMAN DISETUJUI / SELESAI (DONE):
-    // Data pinjaman lama otomatis tertiban / terupdate dengan pengajuan baru dan tenor baru!
+    // 1. LOGIKA SAAT TOPUP PINJAMAN DISETUJUI / SELESAI (DONE):
+    // Sesuai instruksi: Jangan ubah apapun selain status trackingnya menjadi Done (jangan meniban data pinjaman lama atau mengubah apapun).
     if (isTopup && (newStatus === 'Done' || newStatus === 'Lunas')) {
       effectiveNewStatus = 'Done';
-      const targetOldRow = findTargetOldLoanRowIndex();
-      const baseLoanType = isTargetMultiguna ? 'Peminjaman Multiguna' : 'Peminjaman Tunai';
-      const updatedPlafon = plafonTopupBaru > 0 ? plafonTopupBaru : (parseInt(String(r[6] || '0').replace(/[^0-9]/g, ''), 10) || 0);
-      const sisaTransfer = parseInt(String(r[6] || '0').replace(/[^0-9]/g, ''), 10) || 0;
-      const nowTs = getCurrentTimestamp();
-
-      if (targetOldRow >= 2) {
-        const oldRowData = allFrRows[targetOldRow - 2] || [];
-        const oldPlafon = oldRowData[6] || '0';
-        const oldTenor = oldRowData[7] || '-';
-        const updatedKet = `[TOPUP DARI PINJAMAN LAMA Rp ${Number(String(oldPlafon).replace(/[^0-9]/g, '') || 0).toLocaleString('id-ID')} (${oldTenor} Bln)] Plafon Baru: Rp ${updatedPlafon.toLocaleString('id-ID')} | Tenor Baru: ${tenorBaru} Bln | Pelunasan Sisa Lama: Rp ${jumlahDilunasi.toLocaleString('id-ID')} | Sisa Diterima: Rp ${sisaTransfer.toLocaleString('id-ID')}. ${r[8] || ''}`.trim();
-
-        // Tertiban / Overwrite baris pinjaman lama dengan plafon baru & tenor baru
-        await sheets.spreadsheets.values.update({
-          spreadsheetId: SPREADSHEET_ID,
-          range: `'Form Responses 1'!A${targetOldRow}:L${targetOldRow}`,
-          valueInputOption: 'USER_ENTERED',
-          requestBody: {
-            values: [[
-              nowTs,
-              baseLoanType,
-              namaKaryawan,
-              parsedNikUnit.combined,
-              String(r[4] || oldRowData[4] || ''),
-              String(r[5] || oldRowData[5] || namaKaryawan),
-              updatedPlafon,
-              tenorBaru,
-              updatedKet,
-              'Done',
-              resolvedNik || '-',
-              resolvedUnit || '-'
-            ]]
-          }
-        });
-        // Tandai baris transaksi Topup sebagai 'Done (Topup Applied)' agar tidak terhitung ganda di Monitoring Pinjaman Aktif
-        effectiveNewStatus = 'Done';
-        extraActionNote = ` Data pinjaman lama (Baris #${targetOldRow}) telah otomatis tertiban/terupdate dengan Plafon Baru Rp ${updatedPlafon.toLocaleString('id-ID')} dan Tenor Baru ${tenorBaru} Bulan.`;
-      } else {
-        extraActionNote = ` Topup Pinjaman aktif dengan Plafon Baru Rp ${updatedPlafon.toLocaleString('id-ID')} dan Tenor Baru ${tenorBaru} Bulan.`;
-      }
     }
 
     // 2. LOGIKA OTOMATIS SAAT PELUNASAN PINJAMAN DISETUJUI OLEH ADMIN / KETUA KOPERASI / SELESAI:
@@ -1592,14 +1552,26 @@ app.put('/api/pengajuan/status', async (req, res) => {
     }
 
     // Update Status (Col J) dan pastikan NIK & Unit Kerja (Col K:L) terintegrasi
-    await sheets.spreadsheets.values.update({
-      spreadsheetId: SPREADSHEET_ID,
-      range: `'Form Responses 1'!J${rowIndex}:L${rowIndex}`,
-      valueInputOption: 'USER_ENTERED',
-      requestBody: {
-        values: [[effectiveNewStatus, resolvedNik || '-', resolvedUnit || '-']]
-      }
-    });
+    if (isTopup) {
+      // Khusus Topup: Jangan ubah apapun selain status trackingnya menjadi Done
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `'Form Responses 1'!J${rowIndex}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [[effectiveNewStatus]]
+        }
+      });
+    } else {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `'Form Responses 1'!J${rowIndex}:L${rowIndex}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [[effectiveNewStatus, resolvedNik || '-', resolvedUnit || '-']]
+        }
+      });
+    }
 
     const isLoan = tipeLower.includes('peminjaman') || tipeLower.includes('pinjaman');
     const integrationNote = (effectiveNewStatus === 'Done' && isLoan && !extraActionNote)
