@@ -1593,7 +1593,7 @@ app.put('/api/pengajuan/status', async (req, res) => {
 /**
  * PUT /api/pengajuan
  * Body: { rowIndex, role, tipeFormulir, namaKaryawan, nik, unitKerja, nikUnitKerja, noRekening, atasNamaRekening, totalDitransfer, cicilan, keterangan, status }
- * Khusus Admin: Edit data pengajuan
+ * Admin & Financial: Edit data pengajuan
  */
 app.put('/api/pengajuan', async (req, res) => {
   try {
@@ -1617,8 +1617,8 @@ app.put('/api/pengajuan', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Index baris (rowIndex) tidak valid.' });
     }
 
-    if (role !== 'Admin') {
-      return res.status(403).json({ success: false, message: 'Hanya Administrator yang memiliki akses untuk mengubah data pengajuan.' });
+    if (!isRoleAdmin(role) && !isRoleFinancial(role)) {
+      return res.status(403).json({ success: false, message: 'Hanya Administrator atau Financial yang memiliki akses untuk mengubah data pengajuan.' });
     }
 
     const parsedNikUnit = splitNikAndUnitKerja(nikUnitKerja, nik, unitKerja);
@@ -2090,7 +2090,7 @@ app.get('/api/loans/monitoring', async (req, res) => {
 /**
  * DELETE /api/pengajuan
  * Body: { rowIndex, role }
- * Khusus Admin: Hapus pengajuan dari spreadsheet
+ * Admin & Financial: Hapus pengajuan dari spreadsheet
  */
 app.delete('/api/pengajuan', async (req, res) => {
   try {
@@ -2100,8 +2100,8 @@ app.delete('/api/pengajuan', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Index baris (rowIndex) tidak valid.' });
     }
 
-    if (role !== 'Admin') {
-      return res.status(403).json({ success: false, message: 'Hanya Administrator yang memiliki akses untuk menghapus data pengajuan.' });
+    if (!isRoleAdmin(role) && !isRoleFinancial(role)) {
+      return res.status(403).json({ success: false, message: 'Hanya Administrator atau Financial yang memiliki akses untuk menghapus data pengajuan.' });
     }
 
     const targetRow = parseInt(rowIndex, 10);

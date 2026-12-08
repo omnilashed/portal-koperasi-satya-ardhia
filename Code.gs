@@ -800,10 +800,10 @@ function updateStatusPengajuan(userRole, rowIndex, newStatus) {
   }
 }
 
-// Khusus Role Admin: Edit Data Pengajuan
+// Role Admin & Financial: Edit Data Pengajuan
 function editPengajuan(userRole, rowIndex, form) {
-  if (userRole !== 'Admin') {
-    return { status: 'error', message: 'Akses ditolak! Hanya Admin yang dapat mengedit data pengajuan.' };
+  if (!isRoleAdmin(userRole) && !isRoleFinancial(userRole)) {
+    return { status: 'error', message: 'Akses ditolak! Hanya Admin dan Financial yang dapat mengedit data pengajuan.' };
   }
 
   try {
@@ -834,10 +834,10 @@ function editPengajuan(userRole, rowIndex, form) {
   }
 }
 
-// Khusus Role Admin: Hapus Data Pengajuan
+// Role Admin & Financial: Hapus Data Pengajuan
 function hapusPengajuan(userRole, rowIndex) {
-  if (userRole !== 'Admin') {
-    return { status: 'error', message: 'Akses ditolak! Hanya Admin yang dapat menghapus data pengajuan.' };
+  if (!isRoleAdmin(userRole) && !isRoleFinancial(userRole)) {
+    return { status: 'error', message: 'Akses ditolak! Hanya Admin dan Financial yang dapat menghapus data pengajuan.' };
   }
 
   try {

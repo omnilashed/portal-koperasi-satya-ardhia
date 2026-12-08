@@ -3986,7 +3986,7 @@
     </div>
   </div>
 
-  <!-- Modal Edit Pengajuan (Khusus Admin) -->
+  <!-- Modal Edit Pengajuan (Admin & Financial) -->
   <div id="modalEditPengajuan" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 my-8">
       <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
@@ -3996,7 +3996,7 @@
           </div>
           <div>
             <h3 class="font-bold text-slate-900 text-base">Edit Data Pengajuan</h3>
-            <p class="text-xs text-slate-500">Perbarui rincian data pengajuan anggota (Khusus Administrator).</p>
+            <p class="text-xs text-slate-500">Perbarui rincian data pengajuan anggota (Admin &amp; Financial).</p>
           </div>
         </div>
         <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition">
@@ -6325,7 +6325,7 @@
                 ${row.keterangan || '-'}
               </td>
               <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                ${currentUser && currentUser.role === 'Admin' ? `
+                ${currentUser && (isRoleAdmin(currentUser.role) || isRoleFinancial(currentUser.role)) ? `
                   <div class="inline-flex items-center justify-center gap-1.5">
                     <button onclick="openEditModal(${row.rowIndex})" class="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg transition" title="Edit Data Pengajuan">
                       <i data-lucide="edit-3" class="w-4 h-4"></i>
@@ -7152,8 +7152,12 @@
       }
     }
 
-    // ================= ADMIN ACTIONS: EDIT & DELETE PENGAJUAN =================
+    // ================= ADMIN & FINANCIAL ACTIONS: EDIT & DELETE PENGAJUAN =================
     function openEditModal(rowIndex) {
+      if (!currentUser || (!isRoleAdmin(currentUser.role) && !isRoleFinancial(currentUser.role))) {
+        showToast('Akses ditolak: Hanya Admin dan Financial yang dapat mengedit data pengajuan.', true);
+        return;
+      }
       const item = globalData.find(x => x.rowIndex === rowIndex);
       if (!item) {
         showToast('Data pengajuan tidak ditemukan.', true);
@@ -7190,7 +7194,7 @@
 
     async function handleEditPengajuanSubmit(e) {
       e.preventDefault();
-      if (!currentUser || currentUser.role !== 'Admin') return;
+      if (!currentUser || (!isRoleAdmin(currentUser.role) && !isRoleFinancial(currentUser.role))) return;
 
       const editNik = String(document.getElementById('editNikAnggota')?.value || '').trim();
       const editUnit = String(document.getElementById('editUnitKerja')?.value || '').trim();
@@ -7267,7 +7271,7 @@
     }
 
     async function confirmDelete(rowIndex, namaKaryawan) {
-      if (!currentUser || currentUser.role !== 'Admin') return;
+      if (!currentUser || (!isRoleAdmin(currentUser.role) && !isRoleFinancial(currentUser.role))) return;
 
       const confirmMsg = `Apakah Anda yakin ingin menghapus pengajuan atas nama "${namaKaryawan || 'baris ke-' + rowIndex}"? Data akan dihapus secara permanen dari Spreadsheet.`;
       if (!window.confirm(confirmMsg)) return;
